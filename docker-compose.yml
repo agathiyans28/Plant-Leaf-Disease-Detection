@@ -1,0 +1,83 @@
+# Runs the full stack: PostgreSQL, Redis, FastAPI backend and the React frontend (nginx).
+# Usage: cp .env.example .env  (then set SECRET_KEY)  &&  docker compose up --build
+# The model file must exist at backend/app/ml/models/plant_disease_model.keras before building.
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: plant-db
+    environment:
+      POSTGRES_USER: ${DB_USER:-planter}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-plant_password}
+      POSTGRES_DB: ${DB_NAME:-plant_disease}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-planter} -d ${DB_NAME:-plant_disease}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - plant-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: plant-redis
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - plant-network
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: plant-backend
+    environment:
+      DEBUG: "false"
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env (see .env.example)}
+      DB_USER: ${DB_USER:-planter}
+      DB_PASSWORD: ${DB_PASSWORD:-plant_password}
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME:-plant_disease}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      ALLOWED_ORIGINS: "http://localhost:3000,http://127.0.0.1:3000"
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - plant-network
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:8000}
+    container_name: plant-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    networks:
+      - plant-network
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  plant-network:
+    driver: bridge

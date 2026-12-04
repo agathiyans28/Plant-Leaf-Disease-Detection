@@ -1,0 +1,7 @@
+# Dependencies for train_mobilenet_colab.py (Google Colab already provides most of these)
+tensorflow>=2.16
+numpy
+matplotlib
+pillow
+scipy  # used by ImageDataGenerator for shear/zoom/shift augmentation
+kaggle
