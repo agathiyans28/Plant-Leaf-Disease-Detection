@@ -34,7 +34,7 @@ export default function Dashboard() {
           </div>
           <div className="bg-white rounded-lg shadow p-6">
             <p className="text-gray-600 text-sm">Avg Confidence</p>
-            <p className="text-3xl font-bold text-purple-600">{(stats_data?.average_confidence || 0).toFixed(2)}%</p>
+            <p className="text-3xl font-bold text-purple-600">{((stats_data?.average_confidence || 0) * 100).toFixed(1)}%</p>
           </div>
           <div className="bg-white rounded-lg shadow p-6">
             <p className="text-gray-600 text-sm">Uploads</p>

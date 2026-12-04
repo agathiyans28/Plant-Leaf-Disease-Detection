@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useAuthStore } from './authStore'
 import { queryClient } from '../api/queryClient'
 
@@ -47,5 +47,33 @@ describe('authStore.logout', () => {
     useAuthStore.getState().logout()
     useAuthStore.getState().hydrate()
     expect(useAuthStore.getState().isAuthenticated).toBe(false)
+  })
+})
+
+describe('authStore session restore on page load', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    vi.resetModules()
+  })
+
+  it('is logged in before the first render when a session is saved', async () => {
+    localStorage.setItem('accessToken', 'access')
+    localStorage.setItem('refreshToken', 'refresh')
+    localStorage.setItem('user', JSON.stringify(user))
+
+    // Fresh module = what a page reload does. No hydrate() call needed.
+    const { useAuthStore: freshStore } = await import('./authStore')
+    const state = freshStore.getState()
+    expect(state.isAuthenticated).toBe(true)
+    expect(state.user?.username).toBe('alice')
+  })
+
+  it('starts logged out when the saved user data is corrupt', async () => {
+    localStorage.setItem('accessToken', 'access')
+    localStorage.setItem('refreshToken', 'refresh')
+    localStorage.setItem('user', '{not json')
+
+    const { useAuthStore: freshStore } = await import('./authStore')
+    expect(freshStore.getState().isAuthenticated).toBe(false)
   })
 })

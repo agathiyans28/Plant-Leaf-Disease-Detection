@@ -23,11 +23,30 @@ interface AuthState {
   hydrate: () => void
 }
 
+type SessionState = Pick<AuthState, 'user' | 'accessToken' | 'refreshToken' | 'isAuthenticated'>
+
+const LOGGED_OUT: SessionState = { user: null, accessToken: null, refreshToken: null, isAuthenticated: false }
+
+/** Read the saved session from localStorage. */
+function loadSession(): SessionState {
+  try {
+    const accessToken = localStorage.getItem('accessToken')
+    const refreshToken = localStorage.getItem('refreshToken')
+    if (!accessToken || !refreshToken) return LOGGED_OUT
+
+    const userJson = localStorage.getItem('user')
+    const user = userJson ? (JSON.parse(userJson) as User) : null
+    return { user, accessToken, refreshToken, isAuthenticated: true }
+  } catch {
+    // Storage unavailable or corrupt user JSON: treat as logged out.
+    return LOGGED_OUT
+  }
+}
+
 export const useAuthStore = create<AuthState>((set) => ({
-  user: null,
-  accessToken: null,
-  refreshToken: null,
-  isAuthenticated: false,
+  // Restore the session synchronously, before the first render. Otherwise a
+  // page refresh on a protected route redirects to /login and then /dashboard.
+  ...loadSession(),
 
   setUser: (user: User) => {
     localStorage.setItem('user', JSON.stringify(user))
@@ -51,22 +70,9 @@ export const useAuthStore = create<AuthState>((set) => ({
     queryClient.cancelQueries()
     queryClient.clear()
 
-    set({ user: null, accessToken: null, refreshToken: null, isAuthenticated: false })
+    set(LOGGED_OUT)
   },
 
-  hydrate: () => {
-    const accessToken = localStorage.getItem('accessToken')
-    const refreshToken = localStorage.getItem('refreshToken')
-    const userJson = localStorage.getItem('user')
-
-    if (accessToken && refreshToken) {
-      const user = userJson ? JSON.parse(userJson) : null
-      set({
-        accessToken,
-        refreshToken,
-        user,
-        isAuthenticated: true,
-      })
-    }
-  },
+  // Re-read the saved session (e.g. after another tab logs in or out).
+  hydrate: () => set(loadSession()),
 }))

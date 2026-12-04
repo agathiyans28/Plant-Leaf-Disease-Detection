@@ -3,7 +3,6 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClient } from './api/queryClient'
 import { Toaster } from 'sonner'
 import { useAuthStore } from './store/authStore'
-import { useEffect } from 'react'
 
 import Login from './pages/Login'
 import Register from './pages/Register'
@@ -23,10 +22,6 @@ function PublicRoute({ children }: { children: React.ReactNode }) {
 }
 
 export default function App() {
-  useEffect(() => {
-    useAuthStore.getState().hydrate()
-  }, [])
-
   return (
     <QueryClientProvider client={queryClient}>
       <Router>
