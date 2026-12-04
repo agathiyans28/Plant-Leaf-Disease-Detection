@@ -4,6 +4,14 @@ A full-stack web app that identifies plant diseases from a photo of a leaf. User
 
 > **Status:** Learning / portfolio project. It runs end to end and is tested, but it is not hardened for production. See [Known limitations](#known-limitations).
 
+| Upload a leaf photo | Get the prediction |
+|---|---|
+| ![Upload page with a tomato leaf selected](docs/screenshots/upload.png) | ![Result: Tomato late blight, 99.94% confidence](docs/screenshots/result.png) |
+| **Prediction history** | **Dashboard** |
+| ![History of three predictions](docs/screenshots/history.png) | ![Dashboard with totals and average confidence](docs/screenshots/dashboard.png) |
+
+<sub>Screenshots use tomato late blight photos from the PlantVillage dataset.</sub>
+
 ---
 
 ## Contents
@@ -98,6 +106,8 @@ flowchart LR
 ├── ml-training/
 │   ├── train_mobilenet_colab.py # Training script that produced the current model
 │   └── requirements.txt
+├── docs/screenshots/            # Images used in this README
+├── .github/workflows/ci.yml     # Runs tests, lint and build on every push
 ├── docker-compose.yml           # Postgres + Redis + backend + frontend
 ├── .env.example                 # Settings for docker compose
 └── LICENSE                      # MIT
@@ -370,7 +380,9 @@ npm run type-check    # TypeScript
 npm run build         # production build
 ```
 
-The frontend test checks that logout clears tokens, session storage and all cached server data.
+The frontend tests check that logout clears all user data, and that a page refresh keeps you logged in on the same page.
+
+**Continuous integration:** [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs all of the above on every push to `main` and on every pull request.
 
 ## Known limitations
 
